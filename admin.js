@@ -4,6 +4,26 @@ import { collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, getD
 
 const auth = getAuth(app);
 
+function sanitizeWhatsapp(value) {
+    return String(value || '').replace(/\D/g, '');
+}
+
+function isValidHttpsUrl(value) {
+    if (typeof value !== 'string') return false;
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    try {
+        return new URL(trimmed).protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+function normalizeStatus(status) {
+    if (status === 'pendiente' || status === 'aprobado') return status;
+    return 'desconocido';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const loginSection = document.getElementById('login-section');
     const dashboardSection = document.getElementById('dashboard-section');
@@ -13,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tbody = document.getElementById('comments-tbody');
     
     const settingWa = document.getElementById('setting-wa');
+    const settingAudio = document.getElementById('setting-audio');
     const settingsForm = document.getElementById('settings-form');
     const settingsMsg = document.getElementById('settings-msg');
 
@@ -35,10 +56,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const pass = document.getElementById('admin-pass').value;
         try {
             await signInWithEmailAndPassword(auth, email, pass);
-            loginError.style.display = 'none';
+            loginError.classList.remove('is-visible');
+            loginError.textContent = '';
         } catch (error) {
             loginError.textContent = "Acceso denegado: Credenciales incorrectas o Auth no habilitado en Firebase.";
-            loginError.style.display = 'block';
+            loginError.classList.add('is-visible');
             console.error(error);
         }
     });
@@ -54,12 +76,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const settingsRef = doc(db, "settings", "contact");
         getDoc(settingsRef).then((snap) => {
             if (snap.exists()) {
-                if(snap.data().whatsapp) settingWa.value = snap.data().whatsapp;
-                else settingWa.value = '50662464128';
-                
-                if(snap.data().audioUrl) document.getElementById('setting-audio').value = snap.data().audioUrl;
+                const data = snap.data();
+                const cleanWa = sanitizeWhatsapp(data.whatsapp);
+                settingWa.value = cleanWa || '50662464128';
+                settingAudio.value = isValidHttpsUrl(data.audioUrl) ? data.audioUrl.trim() : '';
             } else {
                 settingWa.value = '50662464128'; // El número solicitado como fallback
+                settingAudio.value = '';
             }
         });
 
@@ -69,11 +92,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (unsubscribeComments) unsubscribeComments(); // cleanup old listener if any
 
         unsubscribeComments = onSnapshot(q, (snapshot) => {
-            tbody.innerHTML = '';
-            if(snapshot.empty) {
-                tbody.innerHTML = '<tr><td colspan="5">No hay comentarios en la base de datos.</td></tr>';
+            tbody.replaceChildren();
+            if (snapshot.empty) {
+                const emptyRow = document.createElement('tr');
+                const emptyCell = document.createElement('td');
+                emptyCell.colSpan = 5;
+                emptyCell.textContent = 'No hay comentarios en la base de datos.';
+                emptyRow.appendChild(emptyCell);
+                tbody.appendChild(emptyRow);
                 return;
             }
+
+            const fragment = document.createDocumentFragment();
 
             snapshot.forEach((docSnap) => {
                 const data = docSnap.data();
@@ -84,37 +114,50 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (data.createdAt) {
                     dateStr = new Date(data.createdAt).toLocaleDateString();
                 }
-                
+
+                const safeStatus = normalizeStatus(data.status);
+
                 const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${dateStr}</td>
-                    <td>${data.author || 'Anon'}</td>
-                    <td>${data.text || ''}</td>
-                    <td><span class="status-badge status-${data.status}">${data.status}</span></td>
-                    <td>
-                        ${data.status === 'pendiente' ? `<button class="action-btn btn-approve" data-id="${id}">Aprobar</button>` : ''}
-                        <button class="action-btn btn-delete" data-id="${id}">Eliminar</button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
 
-            // Add Event Listeners for action buttons
-            document.querySelectorAll('.btn-approve').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
-                    const id = e.target.getAttribute('data-id');
-                    try {
-                        await updateDoc(doc(db, "comments", id), { status: "aprobado" });
-                    } catch (err) {
-                        alert("Error al aprobar: " + err.message);
-                    }
-                });
-            });
+                const dateTd = document.createElement('td');
+                dateTd.textContent = dateStr;
 
-            document.querySelectorAll('.btn-delete').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
+                const authorTd = document.createElement('td');
+                authorTd.textContent = (typeof data.author === 'string' && data.author.trim())
+                    ? data.author.trim()
+                    : 'Anon';
+
+                const textTd = document.createElement('td');
+                textTd.textContent = typeof data.text === 'string' ? data.text : '';
+
+                const statusTd = document.createElement('td');
+                const statusBadge = document.createElement('span');
+                statusBadge.className = `status-badge status-${safeStatus}`;
+                statusBadge.textContent = safeStatus;
+                statusTd.appendChild(statusBadge);
+
+                const actionsTd = document.createElement('td');
+                if (safeStatus === 'pendiente') {
+                    const approveBtn = document.createElement('button');
+                    approveBtn.type = 'button';
+                    approveBtn.className = 'action-btn btn-approve';
+                    approveBtn.textContent = 'Aprobar';
+                    approveBtn.addEventListener('click', async () => {
+                        try {
+                            await updateDoc(doc(db, "comments", id), { status: "aprobado" });
+                        } catch (err) {
+                            alert("Error al aprobar: " + err.message);
+                        }
+                    });
+                    actionsTd.appendChild(approveBtn);
+                }
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.className = 'action-btn btn-delete';
+                deleteBtn.textContent = 'Eliminar';
+                deleteBtn.addEventListener('click', async () => {
                     if (confirm("¿Seguro que quieres eliminar este comentario permanentemente?")) {
-                        const id = e.target.getAttribute('data-id');
                         try {
                             await deleteDoc(doc(db, "comments", id));
                         } catch (err) {
@@ -122,25 +165,60 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     }
                 });
+                actionsTd.appendChild(deleteBtn);
+
+                tr.append(dateTd, authorTd, textTd, statusTd, actionsTd);
+                fragment.appendChild(tr);
             });
+
+            tbody.appendChild(fragment);
         }, (error) => {
             console.error("Error fetching comments:", error);
-            tbody.innerHTML = '<tr><td colspan="5" style="color:red;">Error de permisos. Asegúrate de que las reglas de Firestore permiten lectura/escritura.</td></tr>';
+            tbody.replaceChildren();
+            const errRow = document.createElement('tr');
+            const errCell = document.createElement('td');
+            errCell.colSpan = 5;
+            errCell.className = 'admin-error-cell';
+            errCell.textContent = 'Error de permisos. Asegúrate de que las reglas de Firestore permiten lectura/escritura.';
+            errRow.appendChild(errCell);
+            tbody.appendChild(errRow);
         });
     }
 
     // Save Settings
     settingsForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const wa = settingWa.value.trim();
-        const audioUrl = document.getElementById('setting-audio').value.trim();
+        const wa = sanitizeWhatsapp(settingWa.value);
+        if (wa.length < 8 || wa.length > 15) {
+            settingsMsg.classList.remove('is-success');
+            settingsMsg.classList.add('is-error');
+            settingsMsg.textContent = 'Número de WhatsApp inválido (usa solo dígitos con código de país).';
+            return;
+        }
+
+        const audioUrl = settingAudio.value.trim();
+        if (audioUrl && !isValidHttpsUrl(audioUrl)) {
+            settingsMsg.classList.remove('is-success');
+            settingsMsg.classList.add('is-error');
+            settingsMsg.textContent = 'La URL de audio debe iniciar con https://';
+            return;
+        }
+
+        settingWa.value = wa;
+
         try {
             await setDoc(doc(db, "settings", "contact"), { whatsapp: wa, audioUrl: audioUrl }, { merge: true });
+            settingsMsg.classList.remove('is-error');
+            settingsMsg.classList.add('is-success');
             settingsMsg.textContent = "Guardado correctamente.";
-            setTimeout(() => settingsMsg.textContent = "", 3000);
+            setTimeout(() => {
+                settingsMsg.textContent = "";
+                settingsMsg.classList.remove('is-success', 'is-error');
+            }, 3000);
         } catch(err) {
+            settingsMsg.classList.remove('is-success');
+            settingsMsg.classList.add('is-error');
             settingsMsg.textContent = "Error al guardar.";
-            settingsMsg.style.color = "red";
             console.error(err);
         }
     });

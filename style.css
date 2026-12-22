@@ -473,9 +473,22 @@ textarea:focus, input:focus {
     transform: translateY(-5px);
 }
 
+.comment-card h3,
 .comment-card h4 {
+    font-size: 1rem;
+    font-weight: 700;
     margin-bottom: 0.5rem;
     color: var(--text-color);
+}
+
+.comments-empty {
+    text-align: center;
+    width: 100%;
+    color: #666;
+}
+
+.comment-card--error {
+    border-left-color: #ff4d4d;
 }
 
 .comment-card p {
@@ -533,4 +546,204 @@ textarea:focus, input:focus {
     .hero-content h1 {
         font-size: 2.5rem;
     }
+}
+
+/* Footer & Review Feedback */
+.site-footer {
+    text-align: center;
+    padding: 2rem;
+    opacity: 0.7;
+    font-size: 0.9rem;
+}
+
+.review-feedback {
+    margin-top: 1rem;
+    font-weight: 600;
+    text-align: center;
+    display: none;
+    color: var(--text-color);
+}
+
+.review-feedback.is-visible {
+    display: block;
+}
+
+.review-feedback.is-success {
+    color: #25D366;
+}
+
+.review-feedback.is-error {
+    color: red;
+}
+
+/* Admin Panel */
+.admin-bg {
+    background: var(--bg-color);
+    z-index: -2;
+}
+
+.admin-container {
+    padding: 8rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.table-wrapper {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    padding: 2rem;
+    border-radius: 15px;
+    overflow-x: auto;
+    margin-bottom: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.action-btn {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    color: white;
+    margin-right: 0.5rem;
+    font-weight: bold;
+    transition: opacity 0.3s;
+}
+
+.action-btn:hover {
+    opacity: 0.8;
+}
+
+.btn-approve {
+    background: #25D366;
+}
+
+.btn-delete {
+    background: #E27D60;
+}
+
+.status-badge {
+    padding: 0.3rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.status-pendiente {
+    background: #ffd700;
+    color: #000;
+}
+
+.status-aprobado {
+    background: #25D366;
+    color: white;
+}
+
+.status-desconocido {
+    background: #ccc;
+    color: #333;
+}
+
+.login-box {
+    max-width: 400px;
+    margin: 0 auto;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 3rem;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.admin-login-title {
+    margin-bottom: 1.5rem;
+    color: var(--primary-color);
+}
+
+.login-error {
+    color: red;
+    margin-top: 1rem;
+    display: none;
+    font-weight: 500;
+}
+
+.login-error.is-visible {
+    display: block;
+}
+
+.logout-btn {
+    padding: 0.5rem 1.5rem;
+    background: #666;
+}
+
+.settings-card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    padding: 2rem;
+    border-radius: 15px;
+    max-width: 600px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.admin-card-title {
+    margin-bottom: 1rem;
+    color: var(--primary-color);
+}
+
+.admin-card-help {
+    margin-bottom: 1rem;
+    color: #555;
+    font-size: 0.9rem;
+}
+
+.settings-actions {
+    display: flex;
+    align-items: center;
+}
+
+.settings-save-btn {
+    width: auto;
+    margin-top: 0;
+}
+
+.settings-msg {
+    margin-left: 1rem;
+    color: #25D366;
+    font-weight: bold;
+}
+
+.settings-msg.is-success {
+    color: #25D366;
+}
+
+.settings-msg.is-error {
+    color: red;
+}
+
+.admin-moderation-title {
+    margin: 3rem 0 1rem 0;
+    color: var(--primary-color);
+}
+
+.admin-error-cell {
+    color: red;
 }

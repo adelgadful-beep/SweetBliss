@@ -1,6 +1,21 @@
 import { db } from './firebase-config.js';
 import { collection, addDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+function sanitizeWhatsapp(value) {
+    return String(value || '').replace(/\D/g, '');
+}
+
+function isValidHttpsUrl(value) {
+    if (typeof value !== 'string') return false;
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    try {
+        return new URL(trimmed).protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     // --- Elements ---
     const video = document.getElementById('bg-video');
@@ -16,12 +31,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const settingsRef = doc(db, "settings", "contact");
         const settingsSnap = await getDoc(settingsRef);
         if (settingsSnap.exists()) {
-            if(settingsSnap.data().whatsapp) whatsappNumber = settingsSnap.data().whatsapp;
-            if(settingsSnap.data().audioUrl) {
-                audio.src = settingsSnap.data().audioUrl;
-            } else {
-                audio.src = defaultAudioUrl;
+            const data = settingsSnap.data();
+            const cleanWa = sanitizeWhatsapp(data.whatsapp);
+            if (cleanWa.length >= 8 && cleanWa.length <= 15) {
+                whatsappNumber = cleanWa;
             }
+            audio.src = isValidHttpsUrl(data.audioUrl) ? data.audioUrl.trim() : defaultAudioUrl;
         } else {
             audio.src = defaultAudioUrl;
         }
@@ -164,7 +179,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         let text = `¡Hola SweetBliss! Me gustaría ordenar:\n\n🍰 Producto: Cheesecake de ${flavor}\n🔢 Cantidad: ${qty}\n💰 Total: ₡${total}\n`;
         if (msg) text += `\n🎁 Mensaje de Regalo: "${msg}"\n`;
         
-        window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
+        const safeWa = sanitizeWhatsapp(whatsappNumber) || '50662464128';
+        window.open(`https://wa.me/${safeWa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
         orderModal.classList.remove('active');
     });
 
@@ -178,7 +194,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     leaveReviewBtn.addEventListener('click', () => {
         reviewForm.reset();
-        reviewFeedback.style.display = 'none';
+        reviewFeedback.classList.remove('is-visible', 'is-success', 'is-error');
+        reviewFeedback.textContent = '';
         submitReviewBtn.disabled = false;
         reviewModal.classList.add('active');
     });
@@ -187,13 +204,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     reviewForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        submitReviewBtn.disabled = true;
-        reviewFeedback.style.display = 'block';
-        reviewFeedback.textContent = 'Enviando...';
-        reviewFeedback.style.color = 'var(--text-color)';
-
         const name = document.getElementById('review-name').value.trim();
         const text = document.getElementById('review-text').value.trim();
+
+        if (!name || !text) {
+            reviewFeedback.classList.remove('is-success');
+            reviewFeedback.classList.add('is-visible', 'is-error');
+            reviewFeedback.textContent = 'Por favor completa tu nombre y comentario.';
+            return;
+        }
+
+        submitReviewBtn.disabled = true;
+        reviewFeedback.classList.remove('is-success', 'is-error');
+        reviewFeedback.classList.add('is-visible');
+        reviewFeedback.textContent = 'Enviando...';
 
         try {
             await addDoc(collection(db, "comments"), {
@@ -202,15 +226,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 status: "pendiente",
                 createdAt: new Date()
             });
+            reviewFeedback.classList.remove('is-error');
+            reviewFeedback.classList.add('is-visible', 'is-success');
             reviewFeedback.textContent = '¡Gracias! Tu reseña ha sido enviada para aprobación.';
-            reviewFeedback.style.color = '#25D366'; // Green
             setTimeout(() => {
                 reviewModal.classList.remove('active');
             }, 3000);
         } catch (error) {
             console.error(error);
+            reviewFeedback.classList.remove('is-success');
+            reviewFeedback.classList.add('is-visible', 'is-error');
             reviewFeedback.textContent = 'Error: No se pudo enviar. Revisa las reglas de seguridad de Firestore.';
-            reviewFeedback.style.color = 'red';
             submitReviewBtn.disabled = false;
         }
     });

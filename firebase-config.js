@@ -25,31 +25,47 @@ export async function loadComments() {
         const querySnapshot = await getDocs(q);
         
         if (querySnapshot.empty) {
-            commentsContainer.innerHTML = '<p style="text-align:center; width:100%; color:#666;">No hay reseñas todavía. ¡Sé el primero en dejar una!</p>';
+            const emptyMsg = document.createElement('p');
+            emptyMsg.className = 'comments-empty';
+            emptyMsg.textContent = 'No hay reseñas todavía. ¡Sé el primero en dejar una!';
+            commentsContainer.replaceChildren(emptyMsg);
             return;
         }
 
-        commentsContainer.innerHTML = ''; 
+        const fragment = document.createDocumentFragment();
         
         querySnapshot.forEach((doc) => {
             const data = doc.data();
-            const commentHTML = `
-                <div class="comment-card">
-                    <h4>${data.author || 'Cliente Feliz'}</h4>
-                    <p>${data.text || ''}</p>
-                </div>
-            `;
-            commentsContainer.innerHTML += commentHTML;
+            const card = document.createElement('div');
+            card.className = 'comment-card';
+
+            const authorEl = document.createElement('h3');
+            authorEl.textContent = (typeof data.author === 'string' && data.author.trim())
+                ? data.author.trim()
+                : 'Cliente Feliz';
+
+            const textEl = document.createElement('p');
+            textEl.textContent = typeof data.text === 'string' ? data.text : '';
+
+            card.append(authorEl, textEl);
+            fragment.appendChild(card);
         });
+
+        commentsContainer.replaceChildren(fragment);
 
     } catch (error) {
         console.error("Error al cargar comentarios: ", error);
-        commentsContainer.innerHTML = `
-            <div class="comment-card" style="border-left-color: #ff4d4d;">
-                <h4>Error</h4>
-                <p>Hubo un problema al conectar con la base de datos.</p>
-            </div>
-        `;
+        const errorCard = document.createElement('div');
+        errorCard.className = 'comment-card comment-card--error';
+
+        const errorTitle = document.createElement('h3');
+        errorTitle.textContent = 'Error';
+
+        const errorText = document.createElement('p');
+        errorText.textContent = 'Hubo un problema al conectar con la base de datos.';
+
+        errorCard.append(errorTitle, errorText);
+        commentsContainer.replaceChildren(errorCard);
     }
 }
 
