@@ -71,5 +71,9 @@ export async function loadComments() {
 
 // Opcional: cargar comentarios al inicio si estamos en index.html
 if (document.getElementById('comments-list')) {
-    document.addEventListener('DOMContentLoaded', loadComments);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadComments, { once: true });
+    } else {
+        loadComments();
+    }
 }

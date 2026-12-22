@@ -28,7 +28,9 @@
     <meta name="twitter:image:alt" content="Cheesecake artesanal de fresa de SweetBliss en Guápiles, Limón">
     <link rel="stylesheet" href="style.css">
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Structured Data -->
     <script type="application/ld+json">
     {
@@ -135,13 +137,11 @@
         </nav>
     </header>
 
-    <!-- Background Video (Muted for scroll scrubbing) -->
-    <video id="bg-video" class="bg-video" muted playsinline preload="auto" aria-hidden="true">
-        <source src="assets/background-video.mp4" type="video/mp4">
-    </video>
+    <!-- Background Video (Muted for scroll scrubbing; loaded conditionally on desktop) -->
+    <video id="bg-video" class="bg-video" muted playsinline preload="metadata" poster="assets/background-poster.webp" data-src="assets/background-video.mp4" aria-hidden="true"></video>
 
-    <!-- Background Audio -->
-    <audio id="bg-audio" src="assets/background-video.mp4" loop></audio>
+    <!-- Background Audio (Source assigned dynamically by JS) -->
+    <audio id="bg-audio" loop preload="none"></audio>
 
     <!-- Parallax Floating Overlay -->
     <div class="parallax-overlay" id="parallax-overlay" aria-hidden="true">
@@ -149,7 +149,7 @@
     </div>
 
     <!-- Volume Control -->
-    <button id="volume-btn" class="volume-btn" title="Activar o silenciar audio" aria-label="Activar o silenciar audio">🔊</button>
+    <button type="button" id="volume-btn" class="volume-btn" title="Activar o silenciar audio" aria-label="Activar o silenciar audio" aria-pressed="false">🔇</button>
 
     <!-- Content Sections -->
     <main class="content">
@@ -166,13 +166,16 @@
         <section id="fresa" class="section flavor-section">
             <div class="flavor-card" data-animate>
                 <div class="image-container">
-                    <img src="assets/fresa.jpg" alt="Cheesecake de Fresa" class="parallax-img">
+                    <picture>
+                        <source srcset="assets/fresa.webp" type="image/webp">
+                        <img src="assets/fresa.jpg" alt="Cheesecake de Fresa" width="800" height="800" loading="lazy" decoding="async" class="parallax-img">
+                    </picture>
                 </div>
                 <div class="info-container">
                     <h2>Fresa</h2>
                     <p>Un clásico atemporal. Suave y cremoso cheesecake coronado con nuestra deliciosa salsa de fresas naturales.</p>
                     <p class="price">₡2500</p>
-                    <button class="btn order-btn" data-flavor="Fresa">Ordenar ahora</button>
+                    <button type="button" class="btn order-btn" data-flavor="Fresa">Ordenar ahora</button>
                 </div>
             </div>
         </section>
@@ -181,13 +184,16 @@
         <section id="maracuya" class="section flavor-section">
             <div class="flavor-card reverse" data-animate>
                 <div class="image-container">
-                    <img src="assets/maracuya.jpg" alt="Cheesecake de Maracuyá" class="parallax-img">
+                    <picture>
+                        <source srcset="assets/maracuya.webp" type="image/webp">
+                        <img src="assets/maracuya.jpg" alt="Cheesecake de Maracuyá" width="800" height="800" loading="lazy" decoding="async" class="parallax-img">
+                    </picture>
                 </div>
                 <div class="info-container">
                     <h2>Maracuyá</h2>
                     <p>La combinación perfecta entre lo dulce y lo ácido. Un toque tropical que despertará tus sentidos.</p>
                     <p class="price">₡2500</p>
-                    <button class="btn order-btn" data-flavor="Maracuyá">Ordenar ahora</button>
+                    <button type="button" class="btn order-btn" data-flavor="Maracuyá">Ordenar ahora</button>
                 </div>
             </div>
         </section>
@@ -196,13 +202,16 @@
         <section id="mocaccino" class="section flavor-section">
             <div class="flavor-card" data-animate>
                 <div class="image-container">
-                    <img src="assets/mocaccino.jpg" alt="Cheesecake de Mocaccino" class="parallax-img">
+                    <picture>
+                        <source srcset="assets/mocaccino.webp" type="image/webp">
+                        <img src="assets/mocaccino.jpg" alt="Cheesecake de Mocaccino" width="800" height="800" loading="lazy" decoding="async" class="parallax-img">
+                    </picture>
                 </div>
                 <div class="info-container">
                     <h2>Mocaccino</h2>
                     <p>Para los amantes del chocolate y el café. Una explosión de sabor intenso en cada cucharada.</p>
                     <p class="price">₡2500</p>
-                    <button class="btn order-btn" data-flavor="Mocaccino">Ordenar ahora</button>
+                    <button type="button" class="btn order-btn" data-flavor="Mocaccino">Ordenar ahora</button>
                 </div>
             </div>
         </section>
@@ -211,13 +220,16 @@
         <section id="chocofresa" class="section flavor-section">
             <div class="flavor-card reverse" data-animate>
                 <div class="image-container">
-                    <img src="assets/chocofresa.jpg" alt="Cheesecake de Chocofresa" class="parallax-img">
+                    <picture>
+                        <source srcset="assets/chocofresa.webp" type="image/webp">
+                        <img src="assets/chocofresa.jpg" alt="Cheesecake de Chocofresa" width="800" height="800" loading="lazy" decoding="async" class="parallax-img">
+                    </picture>
                 </div>
                 <div class="info-container">
                     <h2>Chocofresa</h2>
                     <p>Lo mejor de ambos mundos. La frescura de la fresa cubierta con un indulgente baño de chocolate.</p>
                     <p class="price">₡2500</p>
-                    <button class="btn order-btn" data-flavor="Chocofresa">Ordenar ahora</button>
+                    <button type="button" class="btn order-btn" data-flavor="Chocofresa">Ordenar ahora</button>
                 </div>
             </div>
         </section>
@@ -227,7 +239,7 @@
             <div class="reviews-container" data-animate>
                 <div class="reviews-header">
                     <h2>Lo que dicen nuestros clientes</h2>
-                    <button id="leave-review-btn" class="btn">Dejar una Reseña</button>
+                    <button type="button" id="leave-review-btn" class="btn">Dejar una Reseña</button>
                 </div>
                 <div id="comments-list" class="comments-list">
                     <p class="loading-text">Cargando reseñas...</p>
@@ -242,18 +254,18 @@
     </footer>
 
     <!-- Order Modal -->
-    <div id="order-modal" class="modal">
+    <div id="order-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
         <div class="modal-content">
-            <span class="close-btn" id="close-order-modal">&times;</span>
+            <button type="button" class="close-btn" id="close-order-modal" aria-label="Cerrar ventana de pedido">&times;</button>
             <h3 class="modal-title" id="modal-title">Ordenar ahora</h3>
             <form id="order-form">
                 <input type="hidden" id="flavor-input">
                 <div class="form-group">
                     <label for="quantity">Cantidad:</label>
                     <div class="qty-selector">
-                        <button type="button" id="qty-minus">-</button>
+                        <button type="button" id="qty-minus" aria-label="Disminuir cantidad">-</button>
                         <input type="number" id="quantity" value="1" min="1" readonly>
-                        <button type="button" id="qty-plus">+</button>
+                        <button type="button" id="qty-plus" aria-label="Aumentar cantidad">+</button>
                     </div>
                 </div>
                 <div class="form-group">
@@ -270,10 +282,10 @@
     </div>
 
     <!-- Review Modal -->
-    <div id="review-modal" class="modal">
+    <div id="review-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" aria-hidden="true">
         <div class="modal-content">
-            <span class="close-btn" id="close-review-modal">&times;</span>
-            <h3 class="modal-title">Deja tu Reseña</h3>
+            <button type="button" class="close-btn" id="close-review-modal" aria-label="Cerrar ventana de reseña">&times;</button>
+            <h3 class="modal-title" id="review-modal-title">Deja tu Reseña</h3>
             <form id="review-form">
                 <div class="form-group">
                     <label for="review-name">Tu Nombre:</label>

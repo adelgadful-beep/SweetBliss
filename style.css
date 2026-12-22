@@ -1,16 +1,25 @@
 :root {
     --bg-color: #FFFAF0; /* Ivory/Cream */
-    --text-color: #333333;
-    --primary-color: #E27D60; /* Soft warm color */
+    --text-color: #222222;
+    --primary-color: #B84A2E; /* WCAG AA contrast (~5.17:1 on white, ~5.01:1 on ivory) */
+    --primary-hover: #9A3B22;
+    --whatsapp-bg: #117A42; /* WCAG AA contrast (~5.41:1 on white) */
+    --whatsapp-hover: #0D6335;
+    --error-color: #B91C1C; /* WCAG AA contrast (~6.4:1 on white) */
     --accent-color: #85CDCB;
-    /* Enhanced Glassmorphism Variables */
-    --card-bg: rgba(255, 255, 255, 0.15);
-    --card-border: rgba(255, 255, 255, 0.5);
-    --card-blur: blur(25px);
+    /* Enhanced Glassmorphism Variables with accessible fallback opacity */
+    --card-bg: rgba(255, 250, 240, 0.82);
+    --card-border: rgba(255, 255, 255, 0.75);
+    --card-blur: blur(16px);
     
-    --nav-bg: rgba(255, 250, 240, 0.8);
+    --nav-bg: rgba(255, 250, 240, 0.92);
     --font-main: 'Outfit', sans-serif;
     --elastic: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 3px;
 }
 
 * {
@@ -107,6 +116,10 @@ body {
     text-decoration: none;
     font-weight: 600;
     font-size: 0.95rem;
+    min-height: 44px;
+    padding: 0.25rem 0.5rem;
+    display: inline-flex;
+    align-items: center;
     transition: color 0.2s ease;
 }
 
@@ -165,23 +178,33 @@ body {
     text-align: center;
 }
 
+.hero-content {
+    background: rgba(255, 250, 240, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 2rem 2.5rem;
+    border-radius: 20px;
+    border: 1px solid var(--card-border);
+    max-width: 780px;
+}
+
 .hero-content h1 {
     font-size: 4rem;
     margin-bottom: 1rem;
-    text-shadow: 0 4px 10px rgba(255,255,255,0.8);
+    text-shadow: 0 2px 6px rgba(255,255,255,0.6);
     color: var(--text-color);
 }
 
 .hero-content p {
     font-size: 1.5rem;
-    opacity: 0.8;
+    opacity: 0.95;
 }
 
 .hero-content .hero-location {
     font-size: 1rem;
     margin-top: 0.75rem;
     font-weight: 500;
-    opacity: 0.85;
+    opacity: 0.95;
 }
 
 /* Flavor Cards (Enhanced Glassmorphism) */
@@ -216,6 +239,12 @@ body {
     flex: 1;
     display: flex;
     justify-content: center;
+}
+
+.image-container picture {
+    display: flex;
+    justify-content: center;
+    width: 100%;
 }
 
 .image-container img {
@@ -258,21 +287,22 @@ body {
 
 .btn {
     background-color: var(--primary-color);
-    color: white;
+    color: #FFFFFF;
     border: none;
-    padding: 1rem 2.5rem;
+    padding: 0.9rem 2.5rem;
+    min-height: 44px;
     font-size: 1.2rem;
     font-weight: 600;
     border-radius: 50px;
     cursor: pointer;
     transition: all 0.3s var(--elastic);
-    box-shadow: 0 10px 20px rgba(226, 125, 96, 0.3);
+    box-shadow: 0 10px 20px rgba(184, 74, 46, 0.28);
 }
 
 .btn:hover {
     transform: translateY(-5px);
-    box-shadow: 0 15px 25px rgba(226, 125, 96, 0.4);
-    background-color: #d16b50;
+    box-shadow: 0 15px 25px rgba(184, 74, 46, 0.36);
+    background-color: var(--primary-hover);
 }
 
 /* Modals (Enhanced Glassmorphism) */
@@ -299,13 +329,16 @@ body {
 }
 
 .modal-content {
-    background: rgba(255, 255, 255, 0.85); /* Slightly more opaque for readability of forms */
+    background: rgba(255, 255, 255, 0.94); /* High opacity for form readability */
     backdrop-filter: blur(25px);
     border: 1px solid var(--card-border);
     padding: 3rem;
     border-radius: 20px;
     width: 90%;
     max-width: 450px;
+    max-height: 90vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     position: relative;
     transform: scale(0.8);
     transition: transform 0.4s var(--elastic);
@@ -318,16 +351,26 @@ body {
 
 .close-btn {
     position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
-    font-size: 1.5rem;
+    top: 1rem;
+    right: 1rem;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 1.75rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     color: var(--text-color);
-    transition: transform 0.3s ease;
+    transition: transform 0.3s ease, background-color 0.2s ease;
 }
 
 .close-btn:hover {
     transform: rotate(90deg);
+    background-color: rgba(0, 0, 0, 0.06);
 }
 
 .modal-title {
@@ -353,11 +396,11 @@ input[type="password"] {
     width: 100%;
     padding: 1rem;
     border-radius: 10px;
-    border: 1px solid #ccc;
+    border: 1px solid #888;
     font-family: inherit;
     font-size: 1rem;
-    outline: none;
-    background: rgba(255,255,255,0.9);
+    background: rgba(255,255,255,0.95);
+    color: var(--text-color);
 }
 
 .qty-selector {
@@ -367,11 +410,12 @@ input[type="password"] {
 }
 
 .qty-selector button {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    border: 1px solid #ddd;
+    border: 1px solid #aaa;
     background: white;
+    color: var(--text-color);
     font-size: 1.5rem;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -386,24 +430,26 @@ input[type="password"] {
 
 .qty-selector input {
     width: 50px;
+    min-height: 44px;
     text-align: center;
     font-size: 1.2rem;
     border: none;
     background: transparent;
+    color: var(--text-color);
     font-weight: 600;
-    outline: none;
 }
 
 textarea {
     width: 100%;
     padding: 1rem;
     border-radius: 10px;
-    border: 1px solid #ccc;
+    border: 1px solid #888;
     font-family: inherit;
+    font-size: 1rem;
     resize: vertical;
-    outline: none;
     transition: border-color 0.3s ease;
-    background: rgba(255,255,255,0.9);
+    background: rgba(255,255,255,0.95);
+    color: var(--text-color);
 }
 
 textarea:focus, input:focus {
@@ -422,8 +468,9 @@ textarea:focus, input:focus {
 
 .whatsapp-btn, .submit-btn {
     width: 100%;
-    background: #25D366; 
-    color: white;
+    min-height: 44px;
+    background: var(--whatsapp-bg);
+    color: #FFFFFF;
     border: none;
     padding: 1rem;
     font-size: 1.1rem;
@@ -432,20 +479,20 @@ textarea:focus, input:focus {
     cursor: pointer;
     margin-top: 1rem;
     transition: background 0.3s ease, transform 0.3s var(--elastic);
-    box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);
+    box-shadow: 0 4px 10px rgba(17, 122, 66, 0.28);
 }
 
 .submit-btn {
     background: var(--primary-color);
-    box-shadow: 0 4px 10px rgba(226, 125, 96, 0.3);
+    box-shadow: 0 4px 10px rgba(184, 74, 46, 0.28);
 }
 
 .whatsapp-btn:hover {
-    background: #128C7E;
+    background: var(--whatsapp-hover);
     transform: translateY(-3px);
 }
 .submit-btn:hover {
-    background: #d16b50;
+    background: var(--primary-hover);
     transform: translateY(-3px);
 }
 
@@ -583,8 +630,59 @@ textarea:focus, input:focus {
         font-size: 0.9rem;
     }
     
+    .hero-content {
+        padding: 1.5rem;
+    }
+
     .hero-content h1 {
         font-size: 2.5rem;
+    }
+
+    .modal-content {
+        padding: 2rem 1.5rem;
+    }
+
+    .volume-btn {
+        bottom: 1rem;
+        left: 1rem;
+    }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+    html,
+    body {
+        scroll-behavior: auto;
+    }
+
+    .logo.glow,
+    .marquee-content,
+    .particle {
+        animation: none !important;
+    }
+
+    .parallax-overlay {
+        display: none;
+    }
+
+    .flavor-card,
+    .reviews-container,
+    .modal,
+    .modal-content,
+    .btn,
+    .parallax-img,
+    .close-btn,
+    .volume-btn,
+    .comment-card,
+    .whatsapp-btn,
+    .submit-btn {
+        transition-duration: 0.01ms !important;
+    }
+
+    .flavor-card,
+    .reviews-container {
+        opacity: 1;
+        transform: none;
     }
 }
 
@@ -592,7 +690,8 @@ textarea:focus, input:focus {
 .site-footer {
     text-align: center;
     padding: 2rem;
-    opacity: 0.7;
+    background: rgba(255, 250, 240, 0.9);
+    color: var(--text-color);
     font-size: 0.9rem;
 }
 
@@ -613,11 +712,11 @@ textarea:focus, input:focus {
 }
 
 .review-feedback.is-success {
-    color: #25D366;
+    color: var(--whatsapp-bg);
 }
 
 .review-feedback.is-error {
-    color: red;
+    color: var(--error-color);
 }
 
 /* Admin Panel */
@@ -672,26 +771,27 @@ th, td {
 }
 
 .action-btn {
-    padding: 0.5rem 1rem;
+    padding: 0.6rem 1rem;
+    min-height: 44px;
     border: none;
     border-radius: 5px;
     cursor: pointer;
-    color: white;
+    color: #FFFFFF;
     margin-right: 0.5rem;
     font-weight: bold;
     transition: opacity 0.3s;
 }
 
 .action-btn:hover {
-    opacity: 0.8;
+    opacity: 0.85;
 }
 
 .btn-approve {
-    background: #25D366;
+    background: var(--whatsapp-bg);
 }
 
 .btn-delete {
-    background: #E27D60;
+    background: var(--primary-color);
 }
 
 .status-badge {
@@ -707,19 +807,19 @@ th, td {
 }
 
 .status-aprobado {
-    background: #25D366;
-    color: white;
+    background: var(--whatsapp-bg);
+    color: #FFFFFF;
 }
 
 .status-desconocido {
     background: #ccc;
-    color: #333;
+    color: #222;
 }
 
 .login-box {
     max-width: 400px;
     margin: 0 auto;
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.94);
     padding: 3rem;
     border-radius: 15px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
@@ -731,7 +831,7 @@ th, td {
 }
 
 .login-error {
-    color: red;
+    color: var(--error-color);
     margin-top: 1rem;
     display: none;
     font-weight: 500;
@@ -743,16 +843,16 @@ th, td {
 
 .logout-btn {
     padding: 0.5rem 1.5rem;
-    background: #666;
+    background: #555;
 }
 
 .settings-card {
-    background: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(10px);
     padding: 2rem;
     border-radius: 15px;
     max-width: 600px;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
 .admin-card-title {
@@ -762,7 +862,7 @@ th, td {
 
 .admin-card-help {
     margin-bottom: 1rem;
-    color: #555;
+    color: #444;
     font-size: 0.9rem;
 }
 
@@ -778,16 +878,16 @@ th, td {
 
 .settings-msg {
     margin-left: 1rem;
-    color: #25D366;
+    color: var(--whatsapp-bg);
     font-weight: bold;
 }
 
 .settings-msg.is-success {
-    color: #25D366;
+    color: var(--whatsapp-bg);
 }
 
 .settings-msg.is-error {
-    color: red;
+    color: var(--error-color);
 }
 
 .admin-moderation-title {
@@ -796,5 +896,5 @@ th, td {
 }
 
 .admin-error-cell {
-    color: red;
+    color: var(--error-color);
 }

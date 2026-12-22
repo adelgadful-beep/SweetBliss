@@ -16,11 +16,17 @@ function isValidHttpsUrl(value) {
     }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
+const initApp = async () => {
     // --- Elements ---
     const video = document.getElementById('bg-video');
     const audio = document.getElementById('bg-audio');
     const volumeBtn = document.getElementById('volume-btn');
+
+    // --- Device & Motion Preferences ---
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobileViewport = window.matchMedia('(max-width: 768px)').matches;
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+    const saveData = Boolean(navigator.connection && navigator.connection.saveData);
     
     // --- Dynamic Settings ---
     let whatsappNumber = '50662464128'; // Default
@@ -49,19 +55,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     audio.volume = 0.5;
     let audioPlaying = false;
 
+    const updateVolumeUI = (playing) => {
+        audioPlaying = playing;
+        volumeBtn.textContent = playing ? '🔊' : '🔇';
+        const label = playing ? 'Silenciar audio' : 'Reproducir audio';
+        volumeBtn.title = label;
+        volumeBtn.setAttribute('aria-label', label);
+        volumeBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    };
+
     const tryPlayAudio = async () => {
-        if(audioPlaying) return;
+        if (audioPlaying) return;
         try {
             await audio.play();
-            audioPlaying = true;
-            volumeBtn.textContent = '🔊';
-            volumeBtn.title = 'Silenciar audio';
-            volumeBtn.setAttribute('aria-label', 'Silenciar audio');
+            updateVolumeUI(true);
         } catch (err) {
             // Autoplay prevented by browser
-            volumeBtn.textContent = '🔇';
-            volumeBtn.title = 'Reproducir audio';
-            volumeBtn.setAttribute('aria-label', 'Reproducir audio');
+            updateVolumeUI(false);
         }
     };
 
@@ -72,61 +82,138 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!audioPlaying) tryPlayAudio();
     }, { once: true });
 
-    volumeBtn.addEventListener('click', (e) => {
+    volumeBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (audio.paused || !audioPlaying) {
-            audio.play();
-            audioPlaying = true;
-            volumeBtn.textContent = '🔊';
-            volumeBtn.title = 'Silenciar audio';
-            volumeBtn.setAttribute('aria-label', 'Silenciar audio');
+            try {
+                await audio.play();
+                updateVolumeUI(true);
+            } catch (err) {
+                updateVolumeUI(false);
+            }
         } else {
             audio.pause();
-            audioPlaying = false;
-            volumeBtn.textContent = '🔇';
-            volumeBtn.title = 'Reproducir audio';
-            volumeBtn.setAttribute('aria-label', 'Reproducir audio');
+            updateVolumeUI(false);
         }
     });
 
-    // --- Video Scroll Sync ---
-    video.addEventListener('loadedmetadata', () => {
+    // --- Video Conditional Load & Passive Scroll Sync ---
+    if (video && !prefersReducedMotion && !isMobileViewport && !saveData) {
+        let scrollSyncAttached = false;
         let ticking = false;
-        window.addEventListener('scroll', () => {
+
+        const syncVideoToScroll = () => {
             if (!ticking) {
                 window.requestAnimationFrame(() => {
-                    const scrollPosition = window.scrollY;
                     const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-                    const scrollPercentage = scrollPosition / maxScroll;
-                    
-                    if (video.duration && !isNaN(video.duration)) {
+                    if (maxScroll > 0 && video.duration && !Number.isNaN(video.duration)) {
+                        const rawPercent = window.scrollY / maxScroll;
+                        const scrollPercentage = Math.min(Math.max(rawPercent, 0), 1);
                         const targetTime = video.duration * scrollPercentage;
-                        video.currentTime = Math.min(Math.max(targetTime, 0), video.duration - 0.1);
+                        video.currentTime = Math.min(Math.max(targetTime, 0), Math.max(video.duration - 0.1, 0));
                     }
                     ticking = false;
                 });
                 ticking = true;
             }
-        });
-    });
+        };
 
-    if(video.readyState >= 1) {
-        let event = new Event('loadedmetadata');
-        video.dispatchEvent(event);
+        const attachScrollSync = () => {
+            if (scrollSyncAttached) return;
+            scrollSyncAttached = true;
+            window.addEventListener('scroll', syncVideoToScroll, { passive: true });
+        };
+
+        video.addEventListener('loadedmetadata', attachScrollSync, { once: true });
+        if (video.dataset.src && !video.getAttribute('src')) {
+            video.src = video.dataset.src;
+            video.load();
+        }
+        if (video.readyState >= 1) {
+            attachScrollSync();
+        }
     }
 
     // --- Intersection Observer for Elastic Animations ---
     const animatedElements = document.querySelectorAll('[data-animate]');
-    const observerOptions = { root: null, rootMargin: '0px', threshold: 0.2 };
-    
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
+    if (prefersReducedMotion) {
+        animatedElements.forEach(el => el.classList.add('visible'));
+    } else {
+        const observerOptions = { root: null, rootMargin: '0px', threshold: 0.2 };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+        animatedElements.forEach(el => observer.observe(el));
+    }
+
+    // --- Accessible Modal Helpers ---
+    let activeModal = null;
+    let lastFocusedElement = null;
+    let reviewCloseTimer = null;
+
+    const getFocusableElements = (container) => {
+        return Array.from(
+            container.querySelectorAll(
+                'button:not([disabled]), [href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+        ).filter(el => el.offsetParent !== null);
+    };
+
+    const openModal = (modal, focusTarget) => {
+        lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        activeModal = modal;
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+        if (focusTarget instanceof HTMLElement) {
+            focusTarget.focus();
+        } else {
+            const focusable = getFocusableElements(modal);
+            if (focusable.length > 0) focusable[0].focus();
+        }
+    };
+
+    const closeModal = (modal) => {
+        if (!modal) return;
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+        if (modal === reviewModal && reviewCloseTimer) {
+            clearTimeout(reviewCloseTimer);
+            reviewCloseTimer = null;
+        }
+        if (activeModal === modal) {
+            activeModal = null;
+        }
+        if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+            lastFocusedElement.focus();
+            lastFocusedElement = null;
+        }
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (!activeModal) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeModal(activeModal);
+            return;
+        }
+        if (e.key === 'Tab') {
+            const focusable = getFocusableElements(activeModal);
+            if (focusable.length === 0) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
             }
-        });
-    }, observerOptions);
-    animatedElements.forEach(el => observer.observe(el));
+        }
+    });
 
     // --- Order Modal Logic ---
     const orderModal = document.getElementById('order-modal');
@@ -145,38 +232,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     const PRICE_PER_ITEM = 2500;
     
     const updatePrice = () => {
-        const qty = parseInt(qtyInput.value) || 1;
+        const qty = parseInt(qtyInput.value, 10) || 1;
         totalPriceEl.textContent = `₡${qty * PRICE_PER_ITEM}`;
     };
     
     orderBtns.forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const flavor = e.target.getAttribute('data-flavor');
+            const flavor = e.currentTarget.getAttribute('data-flavor');
             flavorInput.value = flavor;
             orderModalTitle.textContent = `Ordenar Cheesecake de ${flavor}`;
             qtyInput.value = 1;
             giftMessage.value = '';
             updatePrice();
-            orderModal.classList.add('active');
+            openModal(orderModal, qtyPlus);
         });
     });
     
-    closeOrderBtn.addEventListener('click', () => orderModal.classList.remove('active'));
+    closeOrderBtn.addEventListener('click', () => closeModal(orderModal));
     
     qtyMinus.addEventListener('click', () => {
-        let val = parseInt(qtyInput.value);
+        const val = parseInt(qtyInput.value, 10) || 1;
         if (val > 1) { qtyInput.value = val - 1; updatePrice(); }
     });
     
     qtyPlus.addEventListener('click', () => {
-        let val = parseInt(qtyInput.value);
+        const val = parseInt(qtyInput.value, 10) || 1;
         qtyInput.value = val + 1; updatePrice();
     });
     
     orderForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const flavor = flavorInput.value;
-        const qty = qtyInput.value;
+        const qty = parseInt(qtyInput.value, 10) || 1;
         const msg = giftMessage.value.trim();
         const total = qty * PRICE_PER_ITEM;
         
@@ -185,7 +272,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         const safeWa = sanitizeWhatsapp(whatsappNumber) || '50662464128';
         window.open(`https://wa.me/${safeWa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-        orderModal.classList.remove('active');
+        closeModal(orderModal);
     });
 
     // --- Review Modal Logic ---
@@ -195,20 +282,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     const reviewForm = document.getElementById('review-form');
     const reviewFeedback = document.getElementById('review-feedback');
     const submitReviewBtn = document.getElementById('submit-review-btn');
+    const reviewNameInput = document.getElementById('review-name');
 
     leaveReviewBtn.addEventListener('click', () => {
         reviewForm.reset();
         reviewFeedback.classList.remove('is-visible', 'is-success', 'is-error');
         reviewFeedback.textContent = '';
         submitReviewBtn.disabled = false;
-        reviewModal.classList.add('active');
+        openModal(reviewModal, reviewNameInput);
     });
 
-    closeReviewBtn.addEventListener('click', () => reviewModal.classList.remove('active'));
+    closeReviewBtn.addEventListener('click', () => closeModal(reviewModal));
 
     reviewForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const name = document.getElementById('review-name').value.trim();
+        const name = reviewNameInput.value.trim();
         const text = document.getElementById('review-text').value.trim();
 
         if (!name || !text) {
@@ -233,8 +321,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             reviewFeedback.classList.remove('is-error');
             reviewFeedback.classList.add('is-visible', 'is-success');
             reviewFeedback.textContent = '¡Gracias! Tu reseña ha sido enviada para aprobación.';
-            setTimeout(() => {
-                reviewModal.classList.remove('active');
+            reviewCloseTimer = setTimeout(() => {
+                closeModal(reviewModal);
             }, 3000);
         } catch (error) {
             console.error(error);
@@ -247,62 +335,85 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Close Modals on outside click
     window.addEventListener('click', (e) => {
-        if (e.target === orderModal) orderModal.classList.remove('active');
-        if (e.target === reviewModal) reviewModal.classList.remove('active');
+        if (e.target === orderModal) closeModal(orderModal);
+        if (e.target === reviewModal) closeModal(reviewModal);
     });
 
     // --- Floating Parallax Particles ---
     const overlay = document.getElementById('parallax-overlay');
-    // Emojis removidos, solo dejamos brillos/estrellas sutiles
-    const particleTypes = ['✨', '✦', '💫'];
-    for(let i=0; i<20; i++) {
-        const p = document.createElement('div');
-        p.className = 'particle';
-        p.textContent = particleTypes[Math.floor(Math.random() * particleTypes.length)];
-        p.style.top = `${Math.random() * 100}vh`;
-        p.style.animationDuration = `${15 + Math.random() * 30}s`;
-        p.style.animationDelay = `-${Math.random() * 20}s`;
-        overlay.appendChild(p);
+    if (overlay && !prefersReducedMotion) {
+        const particleTypes = ['✨', '✦', '💫'];
+        const particleCount = isMobileViewport ? 8 : 20;
+        for (let i = 0; i < particleCount; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.textContent = particleTypes[Math.floor(Math.random() * particleTypes.length)];
+            p.style.top = `${Math.random() * 100}vh`;
+            p.style.animationDuration = `${15 + Math.random() * 30}s`;
+            p.style.animationDelay = `-${Math.random() * 20}s`;
+            overlay.appendChild(p);
+        }
     }
 
-    // --- 3D Mouse Parallax on Cheesecakes ---
-    const parallaxImages = document.querySelectorAll('.parallax-img');
-    
-    // Optimización: usar requestAnimationFrame para que el evento no bloquee el hilo
-    let mouseX = window.innerWidth / 2;
-    let mouseY = window.innerHeight / 2;
-    
-    document.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
-    });
-    
-    document.addEventListener('touchmove', (e) => {
-        if(e.touches.length > 0) {
-            mouseX = e.touches[0].clientX;
-            mouseY = e.touches[0].clientY;
-        }
-    });
+    // --- On-Demand 3D Mouse Parallax on Cheesecakes (fine pointer only) ---
+    if (hasFinePointer && !prefersReducedMotion) {
+        const parallaxImages = document.querySelectorAll('.parallax-img');
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let parallaxRafId = null;
 
-    const updateParallax = () => {
-        parallaxImages.forEach(img => {
-            const rect = img.getBoundingClientRect();
-            // Comprobar si la imagen está visible en pantalla para evitar cálculos innecesarios
-            if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+        const renderParallax = () => {
+            parallaxRafId = null;
+            const vw = window.innerWidth || 1;
+            const vh = window.innerHeight || 1;
 
-            const centerX = rect.left + rect.width / 2;
-            const centerY = rect.top + rect.height / 2;
-            
-            const deltaX = (mouseX - centerX) / window.innerWidth;
-            const deltaY = (mouseY - centerY) / window.innerHeight;
+            parallaxImages.forEach(img => {
+                const rect = img.getBoundingClientRect();
+                if (rect.bottom < 0 || rect.top > vh) return;
 
-            const rotateX = -deltaY * 20; 
-            const rotateY = deltaX * 20;
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const deltaX = (mouseX - centerX) / vw;
+                const deltaY = (mouseY - centerY) / vh;
+                const rotateX = -deltaY * 20;
+                const rotateY = deltaX * 20;
 
-            img.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translate3d(${deltaX*30}px, ${deltaY*30}px, 20px)`;
+                img.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translate3d(${deltaX * 30}px, ${deltaY * 30}px, 20px)`;
+            });
+        };
+
+        const scheduleParallax = (x, y) => {
+            mouseX = x;
+            mouseY = y;
+            if (parallaxRafId === null) {
+                parallaxRafId = window.requestAnimationFrame(renderParallax);
+            }
+        };
+
+        document.addEventListener('mousemove', (e) => {
+            scheduleParallax(e.clientX, e.clientY);
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                scheduleParallax(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        document.documentElement.addEventListener('mouseleave', () => {
+            if (parallaxRafId !== null) {
+                window.cancelAnimationFrame(parallaxRafId);
+                parallaxRafId = null;
+            }
+            parallaxImages.forEach(img => {
+                img.style.transform = '';
+            });
         });
-        requestAnimationFrame(updateParallax);
-    };
-    
-    requestAnimationFrame(updateParallax);
-});
+    }
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp, { once: true });
+} else {
+    initApp();
+}
