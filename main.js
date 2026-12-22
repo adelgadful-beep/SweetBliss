@@ -1,4 +1,4 @@
-const WHATSAPP_NUMBER = '50662464128';
+const WHATSAPP_NUMBER = '50686099810';
 const PRICE_PER_ITEM = 2500;
 
 function formatColones(amount) {
