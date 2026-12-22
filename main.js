@@ -55,11 +55,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             await audio.play();
             audioPlaying = true;
             volumeBtn.textContent = '🔊';
-            volumeBtn.title = 'Mute Audio';
+            volumeBtn.title = 'Silenciar audio';
+            volumeBtn.setAttribute('aria-label', 'Silenciar audio');
         } catch (err) {
             // Autoplay prevented by browser
             volumeBtn.textContent = '🔇';
-            volumeBtn.title = 'Play Audio';
+            volumeBtn.title = 'Reproducir audio';
+            volumeBtn.setAttribute('aria-label', 'Reproducir audio');
         }
     };
 
@@ -76,12 +78,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             audio.play();
             audioPlaying = true;
             volumeBtn.textContent = '🔊';
-            volumeBtn.title = 'Mute Audio';
+            volumeBtn.title = 'Silenciar audio';
+            volumeBtn.setAttribute('aria-label', 'Silenciar audio');
         } else {
             audio.pause();
             audioPlaying = false;
             volumeBtn.textContent = '🔇';
-            volumeBtn.title = 'Play Audio';
+            volumeBtn.title = 'Reproducir audio';
+            volumeBtn.setAttribute('aria-label', 'Reproducir audio');
         }
     });
 
